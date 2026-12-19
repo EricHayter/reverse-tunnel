@@ -1,2 +1,10 @@
-What else is left?
-- we could test I guess? I think everything we need is done surely? We're sending as we need soo......
+Questions/Feedback I got after interview
+- Try playing around with signalfd's instead of what we are doing in server's
+  main. We can apparently use these to catch SIGINT (interrupts from ctl + C)
+  instead of the hacks that we are current doing.
+- Not sure if the node behind the proxy should be sending the bindings or
+  if that's just something we should configure from the proxy itself.
+- how do we detect if one of our nodes died, i.e. no TCP ACK? Do we do
+  heartbeats?
+- Is there a way to have a pool of connections that we can reuse?
+- Look to simplify the current design it seems a bit too convoluted.
