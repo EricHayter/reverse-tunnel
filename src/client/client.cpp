@@ -1,14 +1,19 @@
 #include "client/client.h"
 
-#include <arpa/inet.h>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <format>
 #include <netdb.h>
+#include <netinet/in.h>
+#include <optional>
+#include <span>
+#include <stdexcept>
 #include <string>
 #include <sys/socket.h>
-#include <sys/types.h>
 #include <vector>
 
+#include "common/definitions.h"
 #include "spdlog/spdlog.h"
 
 #include "common/sock_helper.h"
@@ -24,8 +29,9 @@ Client::Client(const std::string &addr_string, std::span<const PortMapping> mapp
 
     addrinfo *server_info{};
 
-    int res = getaddrinfo(addr_string.c_str(), std::to_string(SERVER_LISTENING_PORTNUM).c_str(),
-                          &hints, &server_info);
+    const int res = getaddrinfo(addr_string.c_str(),
+                                std::to_string(SERVER_LISTENING_PORTNUM).c_str(), &hints,
+                                &server_info);
 
     if (res != 0 || server_info == nullptr) {
         throw std::runtime_error("Call to getaddrinfo() failed (Likely bad hostname or service)");

@@ -1,25 +1,45 @@
-#include <csignal>
 #include <exception>
+#include <expected>
+#include <string>
+// pthread_sigmask/sigwait are POSIX and only guaranteed by <signal.h>, not <csignal>
+#include <signal.h> // NOLINT(modernize-deprecated-headers,hicpp-deprecated-headers)
 
+#include "spdlog/common.h"
 #include "spdlog/spdlog.h"
 #include <argparse/argparse.hpp>
 
+#include "common/error.h"
 #include "server/server.h"
 
-int main(int argc, const char **argv) {
-    argparse::ArgumentParser parser("server");
-    parser
-        .add_argument("-v", "--verbose").help("increase output verbosity").flag();
+namespace {
 
+struct ServerConfig {
+    bool verbose = false;
+};
+
+std::expected<ServerConfig, Error> parse_arguments(int argc, const char **argv) {
+    argparse::ArgumentParser parser("server");
     try {
+        parser.add_argument("-v", "--verbose").help("increase output verbosity").flag();
         parser.parse_args(argc, argv);
+        return ServerConfig{.verbose = parser.get<bool>("--verbose")};
     } catch (const std::exception &err) {
-        spdlog::error(err.what());
-        spdlog::error(parser);
+        return std::unexpected(Error{.errc = TunnelErrc::invalid_arguments,
+                                     .context = std::string{err.what()} + "\n" +
+                                                parser.help().str()});
+    }
+}
+
+} // namespace
+
+int main(int argc, const char **argv) {
+    const auto config = parse_arguments(argc, argv);
+    if (!config) {
+        spdlog::error("{}", config.error().context);
         return 1;
     }
 
-    if (parser["--verbose"] == true) {
+    if (config->verbose) {
         spdlog::set_level(spdlog::level::debug); // Set *global* log level to debug
     }
 
@@ -37,7 +57,7 @@ int main(int argc, const char **argv) {
 
     try {
         spdlog::info("Starting server");
-        Server server{4};
+        const Server server{4};
 
         // Sleep here until the user asks us to stop (Ctrl-C / SIGTERM). No busy
         // loop: sigwait blocks the thread and uses no CPU.

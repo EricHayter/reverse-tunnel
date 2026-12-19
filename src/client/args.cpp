@@ -1,11 +1,21 @@
 #include "client/args.h"
 
+#include <exception>
+#include <expected>
+#include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
+#include "spdlog/common.h"
 #include "spdlog/spdlog.h"
 #include <argparse/argparse.hpp>
 
+#include "client/definitions.h"
+#include "common/definitions.h"
+#include "common/error.h"
 #include "common/parsing.h"
 
 std::expected<std::vector<PortMapping>, Error> parse_mapping_list(std::string_view list) {

@@ -3,7 +3,7 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <unordered_map>
+#include <vector>
 
 #include "common/definitions.h"
 #include "common/error.h"
@@ -15,5 +15,5 @@ class Client {
 
   private:
     int sock_fd_m{};
-    std::unordered_map<PortNum, PortNum> mappings_m;
+    std::vector<PortMapping> mappings_m;
 };

@@ -1,6 +1,11 @@
 #include "common/parsing.h"
 
 #include <charconv>
+#include <optional>
+#include <string_view>
+#include <system_error>
+
+#include "common/definitions.h"
 
 std::optional<PortNum> parse_port_num(std::string_view port_string) {
     PortNum result{};
@@ -17,12 +22,15 @@ std::optional<PortMapping> parse_port_mapping(std::string_view port_mapping_stri
         return {};
     }
 
-    auto from_port = parse_port_num(port_mapping_string.substr(0, separator_idx));
-    auto to_port = parse_port_num(port_mapping_string.substr(separator_idx + 1));
+    const std::string_view from_portnum_str = port_mapping_string.substr(0, separator_idx);
+    const std::string_view to_portnum_str = port_mapping_string.substr(separator_idx + 1);
 
-    if (!to_port || !from_port) {
+    auto from_portnum = parse_port_num(from_portnum_str);
+    auto to_portnum = parse_port_num(to_portnum_str);
+
+    if (!from_portnum || !to_portnum) {
         return {};
     }
 
-    return PortMapping{*from_port, *to_port};
+    return PortMapping{.from = *from_portnum, .to = *to_portnum};
 }

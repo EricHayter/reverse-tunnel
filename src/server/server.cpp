@@ -1,13 +1,19 @@
 #include "server/server.h"
 
 #include <array>
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <expected>
+#include <format>
 #include <span>
 
-#include <arpa/inet.h>
 #include <netinet/in.h>
+#include <stdexcept>
+#include <stop_token>
 #include <sys/socket.h>
-#include <sys/types.h>
+#include <unistd.h>
 
 #include "spdlog/spdlog.h"
 
@@ -25,6 +31,8 @@ Server::Server(std::size_t num_workers) {
     if (!listener_socket_expected) {
         throw std::runtime_error(listener_socket_expected.error().context);
     }
+
+    // TODO do we even need a variable to store this? I guess?
     client_listener_socket_m = *listener_socket_expected;
 }
 
@@ -90,7 +98,7 @@ void Server::handle_read_event(int socket) {
         if (socket == client_listener_socket_m) {
             client_sockets_m[ingress_socket] = addr;
         } else {
-            PortNum ingress_port = listening_sockets_m.at(socket);
+            const PortNum ingress_port = listening_sockets_m.at(socket);
             const sockaddr_in &peer_addr = ingress_port_to_destination_m.at(ingress_port);
             auto egress_socket = create_connection(peer_addr);
             if (!egress_socket) {
@@ -117,6 +125,7 @@ void Server::handle_read_event(int socket) {
 }
 
 void Server::handle_write_event(int writable_socket) {
+    // TODO Just inline flush_pipe here no? a one line function really?
     flush_pipe(*sink_pipes_m.at(writable_socket));
 }
 
@@ -136,7 +145,7 @@ void Server::attempt_forward_message(int recv_socket) {
 
 void Server::flush_pipe(Pipe &pipe) {
     while (!pipe.message.empty()) {
-        ssize_t bytes = send(pipe.sink_socket, pipe.message.data(), pipe.message.size(), 0);
+        const ssize_t bytes = send(pipe.sink_socket, pipe.message.data(), pipe.message.size(), 0);
         if (bytes == -1) {
             if (errno == EAGAIN) {
                 /* sink is backed up; wait for it to become writable before
@@ -181,9 +190,9 @@ Error Server::handle_client_mapping_message(int client_socket) {
         }
 
         PortNum from_port = read_net_u16(std::span(buffer).subspan(0, sizeof(uint16_t)));
-        PortNum to_port =
+        const PortNum to_port =
             read_net_u16(std::span(buffer).subspan(sizeof(uint16_t), sizeof(uint16_t)));
-        PortMapping port_mapping{from_port, to_port};
+        const PortMapping port_mapping{.from = from_port, .to = to_port};
         spdlog::debug("Received port mapping #{}: {}", mappings_processed, to_string(port_mapping));
         mappings_processed++;
 

@@ -1,7 +1,17 @@
 #include "server/socket_monitor.h"
 #include "spdlog/spdlog.h"
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
+#include <stdexcept>
+#include <stop_token>
+#include <sys/epoll.h>
+#include <unistd.h>
+#include <utility>
 
 SocketMonitor::SocketMonitor()
     : epoll_read_fd_m(epoll_create1(0x00)), epoll_write_fd_m(epoll_create1(0x00)) {
@@ -34,7 +44,7 @@ namespace {
 } // namespace
 
 void SocketMonitor::arm(int socket_fd, Interest interest) const {
-    int epoll_fd = (interest == Interest::Read) ? epoll_read_fd_m : epoll_write_fd_m;
+    const int epoll_fd = (interest == Interest::Read) ? epoll_read_fd_m : epoll_write_fd_m;
 
     epoll_event event{};
     event.events = static_cast<uint32_t>(interest) | EPOLL_FLAGS;
@@ -53,7 +63,7 @@ void SocketMonitor::arm(int socket_fd, Interest interest) const {
 }
 
 void SocketMonitor::disarm(int socket_fd, Interest interest) const {
-    int epoll_fd = (interest == Interest::Read) ? epoll_read_fd_m : epoll_write_fd_m;
+    const int epoll_fd = (interest == Interest::Read) ? epoll_read_fd_m : epoll_write_fd_m;
 
     /* Keep the fd registered with an empty interest mask so it can be armed
      * again later (an empty mask still delivers EPOLLHUP/EPOLLERR) */
@@ -75,8 +85,8 @@ void SocketMonitor::unsubscribe(int socket_fd) const {
 
 std::optional<std::pair<int, SocketMonitor::Event>>
 SocketMonitor::pull_event(const std::stop_token &stop_token) {
-    std::stop_callback callback(stop_token,
-                                []() { spdlog::debug("Stop requested. Preempting block."); });
+    const std::stop_callback callback(stop_token,
+                                      []() { spdlog::debug("Stop requested. Preempting block."); });
     return event_queue_m.pop(stop_token);
 }
 
@@ -108,7 +118,7 @@ void SocketMonitor::monitor_job(const std::stop_token &stop_token, int epoll_fd,
     constexpr int MAX_EVENTS = 4;
     std::array<epoll_event, MAX_EVENTS> events{};
     while (!stop_token.stop_requested()) {
-        int num_events = epoll_wait(epoll_fd, events.data(), MAX_EVENTS, TIMEOUT_MS);
+        const int num_events = epoll_wait(epoll_fd, events.data(), MAX_EVENTS, TIMEOUT_MS);
         if (num_events < 0) {
             if (errno == EINTR) {
                 continue;

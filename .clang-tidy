@@ -18,6 +18,9 @@ HeaderFilterRegex: '/reverse-tunnel/(include|src)/'
 FormatStyle:     none
 
 CheckOptions:
+  # Never suggest glibc's internal <bits/...> headers; the public header is enough.
+  - key: misc-include-cleaner.IgnoreHeaders
+    value: 'bits/.*'
   - key: readability-identifier-length.IgnoredVariableNames
     value: 'x|y|z'
   - key: readability-identifier-length.IgnoredParameterNames
