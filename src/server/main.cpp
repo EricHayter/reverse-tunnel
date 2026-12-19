@@ -1,6 +1,5 @@
 #include <csignal>
 #include <exception>
-#include <iostream>
 
 #include "spdlog/spdlog.h"
 #include <argparse/argparse.hpp>
@@ -8,18 +7,19 @@
 #include "server/server.h"
 
 int main(int argc, const char **argv) {
-    argparse::ArgumentParser program("server");
-    program.add_argument("-v", "--verbose").help("increase output verbosity").flag();
+    argparse::ArgumentParser parser("server");
+    parser
+        .add_argument("-v", "--verbose").help("increase output verbosity").flag();
 
     try {
-        program.parse_args(argc, argv);
+        parser.parse_args(argc, argv);
     } catch (const std::exception &err) {
-        std::cerr << err.what() << '\n';
-        std::cerr << program;
+        spdlog::error(err.what());
+        spdlog::error(parser);
         return 1;
     }
 
-    if (program["--verbose"] == true) {
+    if (parser["--verbose"] == true) {
         spdlog::set_level(spdlog::level::debug); // Set *global* log level to debug
     }
 
