@@ -2,6 +2,7 @@ add_executable(server
     server.cpp
     main.cpp
     socket_monitor.cpp
+    worker.cpp
 )
 
 target_link_libraries(server
